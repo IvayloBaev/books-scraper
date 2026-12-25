@@ -2,14 +2,15 @@ from bs4 import BeautifulSoup
 import requests
 import csv
 
-url = 'https://books.toscrape.com/'
-
 
 def get_books_from_page(url):
     response = requests.get(url)
     response.encoding = 'utf-8'
-    print(response.status_code)
     soup = BeautifulSoup(response.text, "html.parser")
+    has_next = True
+    next_tag = soup.find('li', attrs={'class': 'next'})
+    if next_tag is None:
+        has_next = False
 
     books = soup.find_all('article', attrs={'class': 'product_pod'})
 
@@ -32,8 +33,16 @@ def get_books_from_page(url):
 
         results.append((title, price, availability, rating, link))
 
-    return results
+    return results, has_next
 
 
-books = get_books_from_page(url)
-print(books[0])
+n = 1
+has_next = True
+all_books = []
+
+while has_next:
+    url = 'https://books.toscrape.com/catalogue/page-' + str(n) + ".html"
+    books, has_next = get_books_from_page(url)
+    all_books.extend(books)
+    n += 1
+print(len(all_books))
