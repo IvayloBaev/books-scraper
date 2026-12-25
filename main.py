@@ -9,22 +9,17 @@ soup = BeautifulSoup(response.text, "html.parser")
 
 books = soup.find_all('article', attrs={'class': 'product_pod'})
 
-first_book = books[0]
+for book in books:
+    title_tag = book.find('h3').find('a')
+    title = title_tag['title']
 
-h3_tag = first_book.find('h3')
-title_tag = h3_tag.find('a')
-book_name = title_tag["title"]
+    price_tag = book.find('p', attrs={'class': 'price_color'})
+    price = price_tag.text
 
-price = first_book.find('p', attrs={'class': 'price_color'})
-price_cost = price.text
+    availability_tag = book.find('p', attrs={'class': 'availability'})
+    availability = availability_tag.text.strip()
 
-availability = first_book.find('p', attrs={'class': 'availability'})
-avail = availability.text.strip()
+    rating_tag = book.find('p', attrs={'class': 'star-rating'})
+    rating = rating_tag['class'][1]
 
-rating_tag = first_book.find('p', attrs={'class': 'star-rating'})
-rating = rating_tag['class'][1]
-
-print(book_name)
-print(avail)
-print(price_cost)
-print(rating)
+    print(title, price, availability, rating)
