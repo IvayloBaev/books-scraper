@@ -4,6 +4,7 @@ import csv
 import re
 import time
 DELAY = 1
+RATING = {'One': 1, 'Two': 2, 'Three': 3, 'Four': 4, 'Five': 5}
 
 
 def get_books_from_page(url):
@@ -31,7 +32,7 @@ def get_books_from_page(url):
         availability = availability_tag.text.strip()
 
         rating_tag = book.find('p', attrs={'class': 'star-rating'})
-        rating = rating_tag['class'][1]
+        rating = RATING[rating_tag['class'][1]]
 
         link = 'https://books.toscrape.com/catalogue/' + title_tag['href']
         category, stock, description = get_book_information(link)
