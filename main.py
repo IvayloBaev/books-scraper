@@ -10,12 +10,20 @@ from openpyxl.styles import Alignment, Font, PatternFill
 DELAY = 1
 RATING = {'One': 1, 'Two': 2, 'Three': 3, 'Four': 4, 'Five': 5}
 
+
 def get_soup(url):
-    time.sleep(DELAY)
-    response = requests.get(url)
-    response.encoding = 'utf-8'
-    soup = BeautifulSoup(response.text, "html.parser")
-    return soup
+    for attempt in range(1, 4):
+        try:
+            time.sleep(DELAY)
+            response = requests.get(url, timeout=10)
+            response.raise_for_status()
+            response.encoding = 'utf-8'
+            soup = BeautifulSoup(response.text, "html.parser")
+            return soup
+        except requests.RequestException:
+            print(f"Attempt {attempt} failed: {url}")
+    else:
+        raise Exception(f"Could not load {url} after 3 attempts")
 
 def get_books_from_page(url):
     soup = get_soup(url)
@@ -77,19 +85,18 @@ n = 1
 has_next = True
 all_books = []
 
-# while has_next:
-#     url = 'https://books.toscrape.com/catalogue/page-' + str(n) + ".html"
-#     books, has_next = get_books_from_page(url)
-#     all_books.extend(books)
-#     n += 1
-# print(len(all_books))
-# print(all_books[0])
+while has_next:
+    print(f"Page {n}")
+    url = 'https://books.toscrape.com/catalogue/page-' + str(n) + ".html"
+    books, has_next = get_books_from_page(url)
+    all_books.extend(books)
+    n += 1
+print(len(all_books))
+print(all_books[0])
 
-books, has_next = get_books_from_page('https://books.toscrape.com/catalogue/page-1.html')
-print(len(books))
-print(books[0])
 
-df = pd.DataFrame(books, columns=['Book name', 'Price (£)', 'Availability', 'Rating out of 5', 'Book Url', 'Category',
+
+df = pd.DataFrame(all_books, columns=['Book name', 'Price (£)', 'Availability', 'Rating out of 5', 'Book Url', 'Category',
                                   'Quantity left', 'Description'])
 df = df[['Book name', 'Category', 'Price (£)', 'Rating out of 5', 'Quantity left', 'Availability', 'Description',
          'Book Url']]
