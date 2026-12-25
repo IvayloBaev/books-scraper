@@ -5,6 +5,8 @@ import re
 import time
 import pandas as pd
 from openpyxl import load_workbook
+from openpyxl.styles import Alignment
+
 
 DELAY = 1
 RATING = {'One': 1, 'Two': 2, 'Three': 3, 'Four': 4, 'Five': 5}
@@ -83,6 +85,7 @@ print(len(books))
 print(books[0])
 
 df = pd.DataFrame(books, columns=['Book name', 'Price (£)', 'Availability', 'Rating out of 5', 'Book Url', 'Category', 'Quantity left', 'Description'])
+df = df[['Book name', 'Category', 'Price (£)', 'Rating out of 5', 'Quantity left', 'Availability', 'Description', 'Book Url']]
 df.to_csv("result.csv", index=False, encoding="utf-8-sig")
 df.to_excel("result.xlsx", index=False)
 
@@ -90,14 +93,30 @@ wb = load_workbook("result.xlsx")
 ws = wb['Sheet1']
 
 
-ws.column_dimensions['A'].width = 85
+ws.column_dimensions['A'].width = 45
+ws.column_dimensions['B'].width = 20
 ws.column_dimensions['C'].width = 11
 ws.column_dimensions['D'].width = 15
-ws.column_dimensions['E'].width = 50
-ws.column_dimensions['F'].width = 20
-ws.column_dimensions['G'].width = 14
-ws.column_dimensions['H'].width = 60
+ws.column_dimensions['E'].width = 14
+ws.column_dimensions['F'].width = 11
+ws.column_dimensions['G'].width = 90
+ws.column_dimensions['H'].width = 14
+for cell in ws['H'][1:]:
+    cell.hyperlink = cell.value
+    cell.value = 'View book'
+    cell.style = 'Hyperlink'
+for letter in ['A', 'G']:
+    for cell in ws[letter]:
+        cell.alignment = Alignment(wrap_text=True, vertical='top')
 
+for cell in ws['H']:
+    cell.alignment = Alignment(vertical='top')
+
+for letter in ['B', 'C', 'D', 'E', 'F']:
+    for cell in ws[letter]:
+        cell.alignment = Alignment(vertical='top', horizontal='center')
+for number in range(2, ws.max_row + 1):
+    ws.row_dimensions[number].height = 45
 wb.save('result.xlsx')
 
 
