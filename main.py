@@ -5,7 +5,7 @@ import re
 import time
 import pandas as pd
 from openpyxl import load_workbook
-from openpyxl.styles import Alignment
+from openpyxl.styles import Alignment, Font, PatternFill
 
 
 DELAY = 1
@@ -91,14 +91,16 @@ df.to_excel("result.xlsx", index=False)
 
 wb = load_workbook("result.xlsx")
 ws = wb['Sheet1']
+ws.auto_filter.ref = ws.dimensions
+ws.freeze_panes = 'A2'
 
 
 ws.column_dimensions['A'].width = 45
 ws.column_dimensions['B'].width = 20
-ws.column_dimensions['C'].width = 11
-ws.column_dimensions['D'].width = 15
-ws.column_dimensions['E'].width = 14
-ws.column_dimensions['F'].width = 11
+ws.column_dimensions['C'].width = 15
+ws.column_dimensions['D'].width = 20
+ws.column_dimensions['E'].width = 20
+ws.column_dimensions['F'].width = 15
 ws.column_dimensions['G'].width = 90
 ws.column_dimensions['H'].width = 14
 for cell in ws['H'][1:]:
@@ -117,6 +119,13 @@ for letter in ['B', 'C', 'D', 'E', 'F']:
         cell.alignment = Alignment(vertical='top', horizontal='center')
 for number in range(2, ws.max_row + 1):
     ws.row_dimensions[number].height = 45
+
+for cell in ws[1]:
+    cell.font = Font(bold=True, color='FFFFFF')
+    cell.fill = PatternFill(start_color='305496', fill_type='solid')
+
+for cell in ws['C'][1:]:
+    cell.number_format = '£#,##0.00'
 wb.save('result.xlsx')
 
 
