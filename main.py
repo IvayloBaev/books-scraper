@@ -7,16 +7,18 @@ import pandas as pd
 from openpyxl import load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 
-
 DELAY = 1
 RATING = {'One': 1, 'Two': 2, 'Three': 3, 'Four': 4, 'Five': 5}
 
-
-def get_books_from_page(url):
+def get_soup(url):
     time.sleep(DELAY)
     response = requests.get(url)
     response.encoding = 'utf-8'
     soup = BeautifulSoup(response.text, "html.parser")
+    return soup
+
+def get_books_from_page(url):
+    soup = get_soup(url)
     has_next = True
     next_tag = soup.find('li', attrs={'class': 'next'})
     if next_tag is None:
@@ -48,22 +50,25 @@ def get_books_from_page(url):
 
 
 def get_book_information(url):
-    time.sleep(DELAY)
-    response = requests.get(url)
-    response.encoding = 'utf-8'
-    soup = BeautifulSoup(response.text, "html.parser")
+    soup = get_soup(url)
 
     breadcrumb_tag = soup.find('ul', attrs={'class': 'breadcrumb'})
     breadcrumb_items = breadcrumb_tag.find_all('li')
     category = breadcrumb_items[2].text.strip()
 
-
     availability_tag = soup.find('p', attrs={'class': 'availability'})
     availability = availability_tag.text.strip()
-    stock = int(re.search(r'\d+', availability).group())
+    stock = re.search(r'\d+', availability)
+    if stock is None:
+        stock = 0
+    else:
+        stock = int(stock.group())
 
     description_tag = soup.find('div', attrs={'id': 'product_description'})
-    description = description_tag.find_next('p').text.replace('...more', '')
+    if description_tag is not None:
+        description = description_tag.find_next('p').text.replace('...more', '')
+    else:
+        description = 'No description is available'
 
     return category, stock, description
 
@@ -84,8 +89,10 @@ books, has_next = get_books_from_page('https://books.toscrape.com/catalogue/page
 print(len(books))
 print(books[0])
 
-df = pd.DataFrame(books, columns=['Book name', 'Price (£)', 'Availability', 'Rating out of 5', 'Book Url', 'Category', 'Quantity left', 'Description'])
-df = df[['Book name', 'Category', 'Price (£)', 'Rating out of 5', 'Quantity left', 'Availability', 'Description', 'Book Url']]
+df = pd.DataFrame(books, columns=['Book name', 'Price (£)', 'Availability', 'Rating out of 5', 'Book Url', 'Category',
+                                  'Quantity left', 'Description'])
+df = df[['Book name', 'Category', 'Price (£)', 'Rating out of 5', 'Quantity left', 'Availability', 'Description',
+         'Book Url']]
 df.to_csv("result.csv", index=False, encoding="utf-8-sig")
 df.to_excel("result.xlsx", index=False)
 
@@ -93,7 +100,6 @@ wb = load_workbook("result.xlsx")
 ws = wb['Sheet1']
 ws.auto_filter.ref = ws.dimensions
 ws.freeze_panes = 'A2'
-
 
 ws.column_dimensions['A'].width = 45
 ws.column_dimensions['B'].width = 20
@@ -127,7 +133,3 @@ for cell in ws[1]:
 for cell in ws['C'][1:]:
     cell.number_format = '£#,##0.00'
 wb.save('result.xlsx')
-
-
-
-
