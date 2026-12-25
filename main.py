@@ -26,7 +26,7 @@ def get_books_from_page(url):
         title = title_tag['title']
 
         price_tag = book.find('p', attrs={'class': 'price_color'})
-        price = float(price_tag.replace('£', ''))
+        price = float(price_tag.text.replace('£', ''))
 
         availability_tag = book.find('p', attrs={'class': 'availability'})
         availability = availability_tag.text.strip()
@@ -58,7 +58,7 @@ def get_book_information(url):
     stock = int(re.search(r'\d+', availability).group())
 
     description_tag = soup.find('div', attrs={'id': 'product_description'})
-    description = description_tag.find_next('p').text
+    description = description_tag.find_next('p').text.replace('...more', '')
 
     return category, stock, description
 
