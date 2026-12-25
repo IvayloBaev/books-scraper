@@ -2,10 +2,12 @@ from bs4 import BeautifulSoup
 import requests
 import csv
 import re
-
+import time
+DELAY = 1
 
 
 def get_books_from_page(url):
+    time.sleep(DELAY)
     response = requests.get(url)
     response.encoding = 'utf-8'
     soup = BeautifulSoup(response.text, "html.parser")
@@ -32,10 +34,32 @@ def get_books_from_page(url):
         rating = rating_tag['class'][1]
 
         link = 'https://books.toscrape.com/catalogue/' + title_tag['href']
+        category, stock, description = get_book_information(link)
 
-        results.append((title, price, availability, rating, link))
+        results.append((title, price, availability, rating, link, category, stock, description))
 
     return results, has_next
+
+
+def get_book_information(url):
+    time.sleep(DELAY)
+    response = requests.get(url)
+    response.encoding = 'utf-8'
+    soup = BeautifulSoup(response.text, "html.parser")
+
+    breadcrumb_tag = soup.find('ul', attrs={'class': 'breadcrumb'})
+    breadcrumb_items = breadcrumb_tag.find_all('li')
+    category = breadcrumb_items[2].text.strip()
+
+
+    availability_tag = soup.find('p', attrs={'class': 'availability'})
+    availability = availability_tag.text.strip()
+    stock = int(re.search(r'\d+', availability).group())
+
+    description_tag = soup.find('div', attrs={'id': 'product_description'})
+    description = description_tag.find_next('p').text
+
+    return category, stock, description
 
 
 n = 1
@@ -50,21 +74,10 @@ all_books = []
 # print(len(all_books))
 # print(all_books[0])
 
-book_url = 'https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html'
-response = requests.get(book_url)
-response.encoding = 'utf-8'
-soup = BeautifulSoup(response.text, "html.parser")
-
-breadcrumb_tag = soup.find('ul', attrs={'class': 'breadcrumb'})
-breadcrumb_items = breadcrumb_tag.find_all('li')
-category = breadcrumb_items[2].text.strip()
-print(category)
-
-availability_tag = soup.find('p', attrs={'class': 'availability'})
-availability = availability_tag.text.strip()
-stock = int(re.search(r'\d+', availability).group())
+books, has_next = get_books_from_page('https://books.toscrape.com/catalogue/page-1.html')
+print(len(books))
+print(books[0])
 
 
-description_tag = soup.find('div', attrs={'id': 'product_description'})
-description = description_tag.find_next('p').text
-print(description)
+
+
