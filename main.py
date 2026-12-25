@@ -26,7 +26,7 @@ def get_books_from_page(url):
         title = title_tag['title']
 
         price_tag = book.find('p', attrs={'class': 'price_color'})
-        price = price_tag.text
+        price = float(price_tag.replace('£', ''))
 
         availability_tag = book.find('p', attrs={'class': 'availability'})
         availability = availability_tag.text.strip()
