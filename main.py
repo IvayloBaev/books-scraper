@@ -3,6 +3,9 @@ import requests
 import csv
 import re
 import time
+import pandas as pd
+from openpyxl import load_workbook
+
 DELAY = 1
 RATING = {'One': 1, 'Two': 2, 'Three': 3, 'Four': 4, 'Five': 5}
 
@@ -78,6 +81,24 @@ all_books = []
 books, has_next = get_books_from_page('https://books.toscrape.com/catalogue/page-1.html')
 print(len(books))
 print(books[0])
+
+df = pd.DataFrame(books, columns=['Book name', 'Price (£)', 'Availability', 'Rating out of 5', 'Book Url', 'Category', 'Quantity left', 'Description'])
+df.to_csv("result.csv", index=False, encoding="utf-8-sig")
+df.to_excel("result.xlsx", index=False)
+
+wb = load_workbook("result.xlsx")
+ws = wb['Sheet1']
+
+
+ws.column_dimensions['A'].width = 85
+ws.column_dimensions['C'].width = 11
+ws.column_dimensions['D'].width = 15
+ws.column_dimensions['E'].width = 50
+ws.column_dimensions['F'].width = 20
+ws.column_dimensions['G'].width = 14
+ws.column_dimensions['H'].width = 60
+
+wb.save('result.xlsx')
 
 
 
