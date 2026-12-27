@@ -1,6 +1,5 @@
 from bs4 import BeautifulSoup
 import requests
-import csv
 import re
 import time
 import pandas as pd
@@ -9,6 +8,11 @@ from openpyxl.styles import Alignment, Font, PatternFill
 
 DELAY = 1
 RATING = {'One': 1, 'Two': 2, 'Three': 3, 'Four': 4, 'Five': 5}
+BASE_URL = 'https://books.toscrape.com/catalogue/'
+COLUMNS = ['Book name', 'Category', 'Price (£)', 'Rating out of 5', 'Quantity left', 'Availability', 'Description',
+           'Book Url']
+OUTPUT_NAME = 'result'
+COLUMN_WIDTHS = {'A': 45, 'B': 20, 'C': 15, 'D': 20, 'E': 20, 'F': 15, 'G': 90, 'H': 14}
 
 
 def get_soup(url):
@@ -24,6 +28,7 @@ def get_soup(url):
             print(f"Attempt {attempt} failed: {url}")
     else:
         raise Exception(f"Could not load {url} after 3 attempts")
+
 
 def get_books_from_page(url):
     soup = get_soup(url)
@@ -49,10 +54,10 @@ def get_books_from_page(url):
         rating_tag = book.find('p', attrs={'class': 'star-rating'})
         rating = RATING[rating_tag['class'][1]]
 
-        link = 'https://books.toscrape.com/catalogue/' + title_tag['href']
+        link = BASE_URL + title_tag['href']
         category, stock, description = get_book_information(link)
 
-        results.append((title, price, availability, rating, link, category, stock, description))
+        results.append((title, category, price, rating, stock, availability, description, link))
 
     return results, has_next
 
@@ -66,11 +71,11 @@ def get_book_information(url):
 
     availability_tag = soup.find('p', attrs={'class': 'availability'})
     availability = availability_tag.text.strip()
-    stock = re.search(r'\d+', availability)
-    if stock is None:
+    stock_match = re.search(r'\d+', availability)
+    if stock_match is None:
         stock = 0
     else:
-        stock = int(stock.group())
+        stock = int(stock_match.group())
 
     description_tag = soup.find('div', attrs={'id': 'product_description'})
     if description_tag is not None:
@@ -81,62 +86,68 @@ def get_book_information(url):
     return category, stock, description
 
 
-n = 1
-has_next = True
-all_books = []
+def scrape_all_books():
+    n = 1
+    has_next = True
+    all_books = []
 
-while has_next:
-    print(f"Page {n}")
-    url = 'https://books.toscrape.com/catalogue/page-' + str(n) + ".html"
-    books, has_next = get_books_from_page(url)
-    all_books.extend(books)
-    n += 1
-print(len(all_books))
-print(all_books[0])
+    while has_next:
+        print(f"Page {n}")
+        url = f"{BASE_URL}page-{n}.html"
+        books, has_next = get_books_from_page(url)
+        all_books.extend(books)
+        n += 1
+    print(f"Total books: {len(all_books)}")
+    return all_books
 
 
+def save_to_csv(df):
+    df.to_csv(f"{OUTPUT_NAME}.csv", index=False, encoding="utf-8-sig")
 
-df = pd.DataFrame(all_books, columns=['Book name', 'Price (£)', 'Availability', 'Rating out of 5', 'Book Url', 'Category',
-                                  'Quantity left', 'Description'])
-df = df[['Book name', 'Category', 'Price (£)', 'Rating out of 5', 'Quantity left', 'Availability', 'Description',
-         'Book Url']]
-df.to_csv("result.csv", index=False, encoding="utf-8-sig")
-df.to_excel("result.xlsx", index=False)
 
-wb = load_workbook("result.xlsx")
-ws = wb['Sheet1']
-ws.auto_filter.ref = ws.dimensions
-ws.freeze_panes = 'A2'
+def save_to_xlsx(df):
+    df.to_excel(f"{OUTPUT_NAME}.xlsx", index=False)
 
-ws.column_dimensions['A'].width = 45
-ws.column_dimensions['B'].width = 20
-ws.column_dimensions['C'].width = 15
-ws.column_dimensions['D'].width = 20
-ws.column_dimensions['E'].width = 20
-ws.column_dimensions['F'].width = 15
-ws.column_dimensions['G'].width = 90
-ws.column_dimensions['H'].width = 14
-for cell in ws['H'][1:]:
-    cell.hyperlink = cell.value
-    cell.value = 'View book'
-    cell.style = 'Hyperlink'
-for letter in ['A', 'G']:
-    for cell in ws[letter]:
-        cell.alignment = Alignment(wrap_text=True, vertical='top')
+    wb = load_workbook(f"{OUTPUT_NAME}.xlsx")
+    ws = wb['Sheet1']
+    ws.auto_filter.ref = ws.dimensions
+    ws.freeze_panes = 'A2'
 
-for cell in ws['H']:
-    cell.alignment = Alignment(vertical='top')
+    for column, width in COLUMN_WIDTHS.items():
+        ws.column_dimensions[column].width = width
 
-for letter in ['B', 'C', 'D', 'E', 'F']:
-    for cell in ws[letter]:
-        cell.alignment = Alignment(vertical='top', horizontal='center')
-for number in range(2, ws.max_row + 1):
-    ws.row_dimensions[number].height = 45
+    for cell in ws['H'][1:]:
+        cell.hyperlink = cell.value
+        cell.value = 'View book'
+        cell.style = 'Hyperlink'
+    for letter in ['A', 'G']:
+        for cell in ws[letter]:
+            cell.alignment = Alignment(wrap_text=True, vertical='top')
 
-for cell in ws[1]:
-    cell.font = Font(bold=True, color='FFFFFF')
-    cell.fill = PatternFill(start_color='305496', fill_type='solid')
+    for cell in ws['H']:
+        cell.alignment = Alignment(vertical='top')
 
-for cell in ws['C'][1:]:
-    cell.number_format = '£#,##0.00'
-wb.save('result.xlsx')
+    for letter in ['B', 'C', 'D', 'E', 'F']:
+        for cell in ws[letter]:
+            cell.alignment = Alignment(vertical='top', horizontal='center')
+    for number in range(2, ws.max_row + 1):
+        ws.row_dimensions[number].height = 45
+
+    for cell in ws[1]:
+        cell.font = Font(bold=True, color='FFFFFF')
+        cell.fill = PatternFill(start_color='305496', fill_type='solid')
+
+    for cell in ws['C'][1:]:
+        cell.number_format = '£#,##0.00'
+    wb.save(f"{OUTPUT_NAME}.xlsx")
+
+
+def main():
+    books = scrape_all_books()
+    df = pd.DataFrame(books, columns=COLUMNS)
+    save_to_csv(df)
+    save_to_xlsx(df)
+
+
+if __name__ == '__main__':
+    main()
