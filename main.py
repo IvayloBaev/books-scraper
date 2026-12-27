@@ -16,6 +16,7 @@ COLUMN_WIDTHS = {'A': 45, 'B': 20, 'C': 15, 'D': 20, 'E': 20, 'F': 15, 'G': 90, 
 
 
 def get_soup(url):
+    """Download a page and return it as BeautifulSoup. Retries up to 3 times."""
     for attempt in range(1, 4):
         try:
             time.sleep(DELAY)
@@ -31,6 +32,7 @@ def get_soup(url):
 
 
 def get_books_from_page(url):
+    """Collect all books from one catalogue page. Returns the books and whether there is a next page."""
     soup = get_soup(url)
     has_next = True
     next_tag = soup.find('li', attrs={'class': 'next'})
@@ -63,6 +65,7 @@ def get_books_from_page(url):
 
 
 def get_book_information(url):
+    """Open a book's page and return its category, stock and description."""
     soup = get_soup(url)
 
     breadcrumb_tag = soup.find('ul', attrs={'class': 'breadcrumb'})
@@ -87,6 +90,7 @@ def get_book_information(url):
 
 
 def scrape_all_books():
+    """Go through all catalogue pages and return every book."""
     n = 1
     has_next = True
     all_books = []
@@ -102,20 +106,23 @@ def scrape_all_books():
 
 
 def save_to_csv(df):
+    """Save the books to a CSV file that opens correctly in Excel."""
     df.to_csv(f"{OUTPUT_NAME}.csv", index=False, encoding="utf-8-sig")
 
 
 def save_to_xlsx(df):
+    """Save the books to a formatted Excel file."""
     df.to_excel(f"{OUTPUT_NAME}.xlsx", index=False)
 
     wb = load_workbook(f"{OUTPUT_NAME}.xlsx")
-    ws = wb['Sheet1']
+    ws = wb.active
     ws.auto_filter.ref = ws.dimensions
     ws.freeze_panes = 'A2'
 
     for column, width in COLUMN_WIDTHS.items():
         ws.column_dimensions[column].width = width
 
+    # Hyperlink style resets alignment, so it must be applied before alignment
     for cell in ws['H'][1:]:
         cell.hyperlink = cell.value
         cell.value = 'View book'
@@ -143,6 +150,7 @@ def save_to_xlsx(df):
 
 
 def main():
+    """Scrape the catalogue and save it as CSV and Excel."""
     books = scrape_all_books()
     df = pd.DataFrame(books, columns=COLUMNS)
     save_to_csv(df)
